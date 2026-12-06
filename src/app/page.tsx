@@ -1,103 +1,72 @@
-import Image from "next/image";
+import { LinkButton } from '@/components/ui/button'
 
-export default function Home() {
+const steps = [
+  {
+    title: 'Report',
+    description: 'Log a lost or found item with photos and campus location details.',
+  },
+  {
+    title: 'Match',
+    description: 'Rule-based and AI suggestions surface likely pairings quickly.',
+  },
+  {
+    title: 'Verify',
+    description: 'Ownership checks and admin review before an item is released.',
+  },
+] as const
+
+export default function HomePage() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
+    <div className="min-h-screen">
+      <section className="relative min-h-[100svh] overflow-hidden">
+        <div
+          className="pointer-events-none absolute inset-0 bg-[url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1920&q=80')] bg-cover bg-center"
+          aria-hidden
         />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+        <div className="absolute inset-0 bg-gradient-to-r from-campus-ink/88 via-campus-ink/72 to-campus-teal/45" />
+        <div className="relative mx-auto flex min-h-[100svh] max-w-5xl flex-col justify-end px-6 pb-20 pt-16 text-white">
+          <p className="font-display text-5xl font-semibold tracking-tight sm:text-7xl">
+            CampusFind
+          </p>
+          <h1 className="mt-5 max-w-xl text-2xl font-medium leading-snug sm:text-3xl">
+            Report, match, and verify lost items before they leave campus custody.
+          </h1>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-white/80">
+            A centralized lost-and-found platform with ownership verification and an AI
+            campus assistant.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <LinkButton href="/register">Get started</LinkButton>
+            <LinkButton href="/login" variant="outline">
+              Sign in
+            </LinkButton>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </section>
+
+      <section className="border-t border-campus-border bg-campus-canvas">
+        <div className="mx-auto max-w-5xl px-6 py-16 sm:py-20">
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-campus-ink sm:text-3xl">
+            How it works
+          </h2>
+          <p className="mt-2 max-w-xl text-sm text-campus-muted sm:text-base">
+            Three clear steps from report to verified return.
+          </p>
+          <ol className="mt-10 grid gap-10 sm:grid-cols-3 sm:gap-8">
+            {steps.map((step, index) => (
+              <li key={step.title} className="relative">
+                <span className="font-display text-sm font-semibold tracking-wide text-campus-teal">
+                  0{index + 1}
+                </span>
+                <h3 className="mt-2 text-lg font-semibold text-campus-ink">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-campus-muted">
+                  {step.description}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
     </div>
-  );
+  )
 }

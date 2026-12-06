@@ -1,36 +1,112 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusFind
 
-## Getting Started
+Campus lost-and-found management with potential matching, ownership verification, and a built-in campus assistant.
 
-First, run the development server:
+Built from the CampusFind system project proposal using **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS**, and **Firebase** (Auth, Firestore, Storage).
+
+## Features
+
+- User registration and login (student / staff; seed admin by email)
+- Lost and found item reporting with optional photo upload
+- Search and browse listings
+- Rule-based potential match detection
+- Optional AI-assisted match suggestions (OpenAI when configured)
+- Claim submission with ownership verification answers
+- Administrator dashboard for approval and release
+- In-app notifications
+- Campus assistant chat (`/chat`) — built-in; no API key required
+
+## Stack
+
+| Layer | Technology |
+| --- | --- |
+| App | Next.js 15 App Router, TypeScript, Tailwind CSS |
+| Auth / DB / files | Firebase Authentication, Cloud Firestore, Firebase Storage |
+| Assistant | Built-in intent assistant (`src/lib/ai/campus-assistant.ts`); optional OpenAI via `/api/ai/*` |
+| Validation | Zod |
+
+## Setup
+
+1. **Install dependencies**
+
+```bash
+npm install
+```
+
+2. **Create a Firebase project**
+
+- Enable **Email/Password** authentication
+- Create a **Cloud Firestore** database
+- Enable **Storage**
+- Copy web app config values into `.env.local`
+- Generate a service account key for Admin SDK (Project settings → Service accounts)
+
+3. **Configure environment**
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in:
+
+- `NEXT_PUBLIC_FIREBASE_*` from the Firebase web config
+- `NEXT_PUBLIC_ADMIN_SEED_EMAIL` — account that becomes `admin` (default: `nerick69@campusfind.app`)
+  - Register once with username **`nerick69`** and password **`nerick123`** to create the admin
+  - Username `nerick69` is stored as `nerick69@campusfind.app` for Firebase Auth
+- `FIREBASE_ADMIN_*` (optional) from the service account JSON (`private_key` keep newlines as `\n`) — server chat sessions and `/api/ai/*` auth
+- `OPENAI_API_KEY` (optional) — richer API chat replies and AI match ranking; `/chat` works without it
+
+4. **Deploy security rules**
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+Or paste `firestore.rules` and `storage.rules` in the Firebase console.
+
+5. **Run locally**
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Main routes
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | Purpose |
+| --- | --- |
+| `/` | Landing |
+| `/login`, `/register` | Auth |
+| `/dashboard` | User home |
+| `/items/lost/new`, `/items/found/new` | Reports |
+| `/search` | Browse / filter |
+| `/items/[id]` | Detail, matches, claim |
+| `/claims` | Claimant status |
+| `/chat` | Campus assistant |
+| `/notifications` | Alerts |
+| `/admin` | Admin dashboard |
 
-## Learn More
+## Matching
 
-To learn more about Next.js, take a look at the following resources:
+1. **Rule-based** — category, color, location keywords, date window, description overlap (`src/lib/matching/rule-based.ts`)
+2. **AI (optional)** — when `OPENAI_API_KEY` is set, `POST /api/ai/suggest-matches` ranks candidates and stores `matches` with `source: "ai"`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Claims still require admin ownership verification before release.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Campus assistant
 
-## Deploy on Vercel
+`/chat` uses a built-in intent assistant (report, search, claim, verify, match, workflow). No OpenAI or Firebase Admin credentials are required for the chat UI. If Admin + OpenAI are configured, `POST /api/ai/chat` can persist sessions and prefer OpenAI replies with local fallback.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Scripts
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run dev
+npm run build
+npm run start
+npm run lint
+```
+
+## Out of scope
+
+Nationwide networks, shipping, facial recognition, automatic image identification, payments, and police database integrations.
