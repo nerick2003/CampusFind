@@ -5,10 +5,12 @@ import {
   collection,
   doc,
   getDocs,
+  onSnapshot,
   query,
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { getClientDb } from '@/lib/firebase/client'
 import type { AppNotification } from '@/types'
@@ -53,4 +55,37 @@ export const listNotifications = async (userId: string) => {
 
 export const markNotificationRead = async (id: string) => {
   await updateDoc(doc(getClientDb(), 'notifications', id), { read: true })
+}
+
+/** Live listener for a user's notifications, newest first. Returns an unsubscribe fn. */
+export const subscribeNotifications = (
+  userId: string,
+  onChange: (items: AppNotification[]) => void,
+  onError?: (error: Error) => void
+) =>
+  onSnapshot(
+    query(collection(getClientDb(), 'notifications'), where('userId', '==', userId)),
+    (snap) => {
+      onChange(
+        snap.docs
+          .map((d) => mapNotification(d.id, d.data() as Record<string, unknown>))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      )
+    },
+    (error) => onError?.(error)
+  )
+
+export const markAllNotificationsRead = async (ids: string[]) => {
+  if (ids.length === 0) return
+  const db = getClientDb()
+  const batch = writeBatch(db)
+  ids.forEach((id) => batch.update(doc(db, 'notifications', id), { read: true }))
+  await batch.commit()
+}
+
+/** Where clicking a notification should take the user. */
+export const notificationHref = (n: AppNotification) => {
+  if (n.type === 'match' && n.relatedId) return `/items/${n.relatedId}`
+  if (n.type === 'claim' || n.type === 'claim_decision') return '/claims'
+  return '/notifications'
 }

@@ -28,6 +28,25 @@ export const registerSchema = z.object({
   role: z.enum(['student', 'staff']),
 })
 
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2, 'Name must be at least 2 characters').max(80),
+})
+
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Enter your current password'),
+    newPassword: z.string().min(6, 'New password must be at least 6 characters').max(128),
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  })
+  .refine((data) => data.newPassword !== data.currentPassword, {
+    message: 'New password must be different from the current one',
+    path: ['newPassword'],
+  })
+
 export const loginSchema = z.object({
   email: authEmailSchema,
   password: z.string().min(6).max(128),

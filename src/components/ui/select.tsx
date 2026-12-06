@@ -22,7 +22,7 @@ export const Select = ({
       <select
         id={inputId}
         className={cn(
-          'w-full rounded-lg border border-campus-border bg-white px-3 py-2.5 text-base text-campus-ink outline-none ring-campus-teal focus:ring-2',
+          'w-full rounded-lg border border-campus-border bg-campus-surface px-3 py-2.5 text-base text-campus-ink outline-none ring-campus-teal focus:ring-2',
           className
         )}
         {...props}

@@ -7,7 +7,16 @@ import { listAllClaims, updateClaimDecision } from '@/lib/services/claims'
 import { listAllMatches } from '@/lib/services/matches'
 import { createNotification } from '@/lib/services/notifications'
 import { claimDecisionSchema } from '@/lib/schemas'
-import { STATUS_LABELS, formatDate } from '@/lib/utils'
+import { STATUS_LABELS, cn, formatDate } from '@/lib/utils'
+import { RANGE_OPTIONS, computeAdminMetrics, type RangeKey } from '@/lib/admin/metrics'
+import {
+  BarList,
+  ChartCard,
+  ColumnChart,
+  SegmentedBar,
+  TrendChart,
+  type Series,
+} from '@/components/admin/charts'
 import type { Claim, ItemMatch, LostFoundItem } from '@/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,6 +32,7 @@ export default function AdminPage() {
   const [error, setError] = useState('')
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [range, setRange] = useState<RangeKey>('30d')
 
   const load = async () => {
     try {
@@ -43,17 +53,10 @@ export default function AdminPage() {
     void load()
   }, [])
 
-  const stats = useMemo(() => {
-    const byStatus = (status: string) => items.filter((i) => i.status === status).length
-    return {
-      lost: items.filter((i) => i.type === 'lost').length,
-      found: items.filter((i) => i.type === 'found').length,
-      pendingClaims: claims.filter((c) => c.status === 'pending').length,
-      returned: byStatus('returned'),
-      matching: byStatus('matching') + matches.length,
-      underVerification: byStatus('under_verification'),
-    }
-  }, [claims, items, matches.length])
+  const metrics = useMemo(
+    () => computeAdminMetrics(range, items, claims, matches),
+    [range, items, claims, matches]
+  )
 
   const handleDecision = async (
     claim: Claim,
@@ -91,38 +94,170 @@ export default function AdminPage() {
 
   const pending = claims.filter((c) => c.status === 'pending')
 
-  const statItems = [
-    ['Lost reports', stats.lost],
-    ['Found reports', stats.found],
-    ['Pending claims', stats.pendingClaims],
-    ['Under verification', stats.underVerification],
-    ['Returned', stats.returned],
-    ['Match records', matches.length],
-  ] as const
+  const lostFound: Series[] = [
+    { name: 'Lost', color: 'var(--viz-lost)' },
+    { name: 'Found', color: 'var(--viz-found)' },
+  ]
+  const primary: Series[] = [{ name: 'Items', color: 'var(--viz-primary)' }]
+  const rangeLabel = RANGE_OPTIONS.find((r) => r.key === range)?.label
 
   return (
     <div className="page-stack">
       <PageHeader
         title="Administrator dashboard"
         description="Manage reports, potential matches, verification requests, and releases."
+        actions={
+          <div
+            role="radiogroup"
+            aria-label="Time range"
+            className="inline-flex rounded-lg border border-campus-border bg-campus-surface p-1"
+          >
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                role="radio"
+                aria-checked={range === opt.key}
+                onClick={() => setRange(opt.key)}
+                className={cn(
+                  'rounded-md px-3 py-1.5 text-xs font-semibold transition-colors',
+                  range === opt.key
+                    ? 'bg-campus-teal text-white'
+                    : 'text-campus-muted hover:bg-campus-mist hover:text-campus-ink'
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        }
       />
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <Surface className="overflow-hidden p-0 sm:p-0">
-        <div className="grid grid-cols-2 divide-x divide-y divide-campus-border sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
-          {statItems.map(([label, value]) => (
-            <div key={label} className="px-4 py-4 sm:px-5">
-              <p className="text-xs font-medium uppercase tracking-wide text-campus-muted">
-                {label}
+      <section
+        aria-label="Key metrics"
+        className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+      >
+        {metrics.kpis.map((kpi) => (
+          <Surface key={kpi.label} className="flex flex-col gap-1 p-4 sm:p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-campus-muted">
+              {kpi.label}
+            </p>
+            <p className="font-display text-3xl font-semibold text-campus-ink">{kpi.value}</p>
+            <p className="text-xs text-campus-muted">{kpi.hint}</p>
+            {kpi.delta ? (
+              <p className="mt-auto pt-1 text-[11px] font-medium text-campus-muted">
+                {kpi.delta}
               </p>
-              <p className="mt-1 font-display text-2xl font-semibold text-campus-ink">
-                {value}
+            ) : null}
+          </Surface>
+        ))}
+      </section>
+
+      <ChartCard
+        title="Reports over time"
+        subtitle={`Lost and found reports filed · ${rangeLabel}`}
+        legend={lostFound}
+        table={{
+          headers: ['Period', 'Lost', 'Found'],
+          rows: metrics.trend.map((b) => [b.full, b.values[0], b.values[1]]),
+        }}
+      >
+        <TrendChart buckets={metrics.trend} series={lostFound} />
+      </ChartCard>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartCard
+          title="Reports by category"
+          subtitle="Which kinds of items go missing most"
+          legend={lostFound}
+          table={{
+            headers: ['Category', 'Lost', 'Found', 'Total'],
+            rows: metrics.categories.map((r) => [
+              r.label,
+              r.values[0],
+              r.values[1],
+              r.values[0] + r.values[1],
+            ]),
+          }}
+        >
+          <BarList rows={metrics.categories} series={lostFound} />
+        </ChartCard>
+
+        <ChartCard
+          title="Item status pipeline"
+          subtitle="Where reports currently sit in the workflow"
+          table={{
+            headers: ['Status', 'Items'],
+            rows: metrics.pipeline.map((r) => [r.label, r.values[0]]),
+          }}
+        >
+          <BarList rows={metrics.pipeline} series={primary} />
+        </ChartCard>
+
+        <ChartCard
+          title="Top locations"
+          subtitle="Campus spots with the most reports"
+          table={{
+            headers: ['Location', 'Reports'],
+            rows: metrics.locations.map((r) => [r.label, r.values[0]]),
+          }}
+        >
+          <BarList rows={metrics.locations} series={primary} />
+        </ChartCard>
+
+        <ChartCard
+          title="Claims & match quality"
+          subtitle="Verification decisions and match confidence"
+          table={{
+            headers: ['Metric', 'Count'],
+            rows: [
+              ['Claims approved', metrics.claimOutcomes.approved],
+              ['Claims pending', metrics.claimOutcomes.pending],
+              ['Claims rejected', metrics.claimOutcomes.rejected],
+              ...metrics.scoreBins.map((b) => [`Matches scoring ${b.label}`, b.value]),
+            ],
+          }}
+        >
+          <SegmentedBar
+            segments={[
+              {
+                label: 'Approved',
+                value: metrics.claimOutcomes.approved,
+                color: 'var(--viz-good)',
+                icon: <CheckGlyph />,
+              },
+              {
+                label: 'Pending',
+                value: metrics.claimOutcomes.pending,
+                color: 'var(--viz-warning)',
+                icon: <ClockGlyph />,
+              },
+              {
+                label: 'Rejected',
+                value: metrics.claimOutcomes.rejected,
+                color: 'var(--viz-critical)',
+                icon: <CrossGlyph />,
+              },
+            ]}
+          />
+          <div className="mt-5 border-t border-campus-border pt-4">
+            <div className="mb-2 flex items-baseline justify-between">
+              <p className="text-sm font-semibold text-campus-ink">Match confidence</p>
+              <p className="text-xs text-campus-muted">
+                {metrics.matchSources.rule} rule · {metrics.matchSources.ai} AI
               </p>
             </div>
-          ))}
-        </div>
-      </Surface>
+            <ColumnChart
+              bins={metrics.scoreBins}
+              color="var(--viz-primary)"
+              unit="Matches"
+              height={160}
+            />
+          </div>
+        </ChartCard>
+      </div>
 
       <section className="space-y-3">
         <h2 className="text-xl font-semibold text-campus-ink">Verification queue</h2>
@@ -200,8 +335,21 @@ export default function AdminPage() {
                   className="border-b border-campus-border last:border-0 hover:bg-campus-mist/40"
                 >
                   <td className="px-4 py-3 capitalize">{match.source}</td>
-                  <td className="px-4 py-3 font-medium">
-                    {Math.round(match.score * 100)}%
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-campus-mist">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${Math.round(match.score * 100)}%`,
+                            background: 'var(--viz-primary)',
+                          }}
+                        />
+                      </div>
+                      <span className="font-medium tabular-nums">
+                        {Math.round(match.score * 100)}%
+                      </span>
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-campus-muted">{match.rationale}</td>
                   <td className="px-4 py-3">
@@ -248,8 +396,12 @@ export default function AdminPage() {
                 >
                   {item.title}
                 </Link>
-                <span className="text-campus-muted">
-                  {item.type} · {STATUS_LABELS[item.status]} · {formatDate(item.createdAt)}
+                <span className="flex items-center gap-2 text-campus-muted">
+                  <Badge tone={item.type === 'lost' ? 'amber' : 'teal'}>{item.type}</Badge>
+                  <Badge tone={item.status === 'returned' ? 'green' : 'neutral'}>
+                    {STATUS_LABELS[item.status]}
+                  </Badge>
+                  <span className="text-xs">{formatDate(item.createdAt)}</span>
                 </span>
               </li>
             ))}
@@ -264,3 +416,33 @@ export default function AdminPage() {
     </div>
   )
 }
+
+const glyphProps = {
+  viewBox: '0 0 16 16',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const,
+  className: 'h-3.5 w-3.5',
+  'aria-hidden': true,
+}
+
+const CheckGlyph = () => (
+  <svg {...glyphProps}>
+    <path d="m3.5 8.5 3 3 6-7" />
+  </svg>
+)
+
+const ClockGlyph = () => (
+  <svg {...glyphProps}>
+    <circle cx="8" cy="8" r="6" />
+    <path d="M8 5v3l2 1.5" />
+  </svg>
+)
+
+const CrossGlyph = () => (
+  <svg {...glyphProps}>
+    <path d="m4.5 4.5 7 7m0-7-7 7" />
+  </svg>
+)

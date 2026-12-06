@@ -6,13 +6,13 @@ import { usePathname } from 'next/navigation'
 import { useAuth } from '@/contexts/auth-context'
 import { cn } from '@/lib/utils'
 import { Button, LinkButton } from '@/components/ui/button'
+import { NotificationBell } from '@/components/layout/notification-bell'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard' },
   { href: '/search', label: 'Search' },
   { href: '/claims', label: 'Claims' },
   { href: '/chat', label: 'Assistant' },
-  { href: '/notifications', label: 'Alerts' },
 ]
 
 const isActivePath = (pathname: string, href: string) =>
@@ -58,8 +58,8 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-campus-canvas text-campus-ink">
-      <header className="sticky top-0 z-40 border-b border-campus-border/80 bg-white/90 shadow-[0_1px_0_rgba(15,31,28,0.04)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 lg:gap-6">
+      <header className="sticky top-0 z-40 border-b border-campus-border/80 bg-campus-surface/90 shadow-[0_1px_0_rgba(15,31,28,0.04)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 lg:gap-6">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
@@ -142,7 +142,17 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
 
             <div className="hidden h-6 w-px bg-campus-border md:block" aria-hidden />
 
-            <div className="hidden items-center gap-2.5 sm:flex">
+            <NotificationBell />
+
+            <Link
+              href="/settings"
+              title="Account settings"
+              aria-label="Account settings"
+              className={cn(
+                'hidden items-center gap-2.5 rounded-lg p-1 transition hover:bg-campus-mist sm:flex',
+                isActivePath(pathname, '/settings') && 'bg-campus-mist'
+              )}
+            >
               <div
                 className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-campus-sky text-xs font-semibold text-campus-teal-dark ring-1 ring-campus-border"
                 aria-hidden
@@ -157,7 +167,7 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                   {profile?.role ?? 'member'}
                 </p>
               </div>
-            </div>
+            </Link>
 
             <Button
               variant="ghost"
@@ -173,10 +183,10 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
         {menuOpen ? (
           <nav
             id={menuId}
-            className="border-t border-campus-border bg-white md:hidden"
+            className="border-t border-campus-border bg-campus-surface md:hidden"
             aria-label="Mobile"
           >
-            <div className="mx-auto max-w-6xl px-4 py-4">
+            <div className="mx-auto max-w-7xl px-4 py-4">
               <div className="mb-4 flex items-center gap-3 rounded-lg bg-campus-mist/80 px-3 py-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-campus-sky text-sm font-semibold text-campus-teal-dark ring-1 ring-campus-border">
                   {initialsFromName(profile?.name)}
@@ -230,12 +240,24 @@ export const AppShell = ({ children }: { children: React.ReactNode }) => {
                     Admin
                   </Link>
                 ) : null}
+                <Link
+                  href="/settings"
+                  className={cn(
+                    'flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition',
+                    isActivePath(pathname, '/settings')
+                      ? 'bg-campus-sky text-campus-teal-dark'
+                      : 'text-campus-muted hover:bg-campus-mist hover:text-campus-ink'
+                  )}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Settings
+                </Link>
               </div>
             </div>
           </nav>
         ) : null}
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:py-10">{children}</main>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:py-10">{children}</main>
     </div>
   )
 }

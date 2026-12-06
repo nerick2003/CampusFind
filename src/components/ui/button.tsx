@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 const buttonVariants = {
   primary: 'bg-campus-teal text-white hover:bg-campus-teal-dark',
   secondary:
-    'border border-campus-border bg-white text-campus-ink hover:bg-campus-mist',
+    'border border-campus-border bg-campus-surface text-campus-ink hover:bg-campus-mist',
   ghost: 'text-campus-ink hover:bg-campus-mist',
   danger: 'bg-red-600 text-white hover:bg-red-700',
   outline:

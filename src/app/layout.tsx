@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { AuthProvider } from '@/contexts/auth-context'
+import { ThemeToggle } from '@/components/layout/theme-toggle'
+import { themeInitScript } from '@/lib/theme'
 import './globals.css'
 
 const bodyFont = localFont({
@@ -34,9 +36,13 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className={`${bodyFont.variable} ${displayFont.variable} antialiased`}>
         <AuthProvider>{children}</AuthProvider>
+        <ThemeToggle />
       </body>
     </html>
   )

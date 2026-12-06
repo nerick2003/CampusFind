@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --campus-teal: #0e6f68;
   --campus-teal-dark: #0b574f;
@@ -9,8 +11,65 @@
   --campus-border: #cfdcd8;
   --campus-mist: #eef5f3;
   --campus-canvas: #f5f9f8;
+  --campus-surface: #ffffff;
+  --body-glow-1: rgba(200, 235, 230, 0.55);
+  --body-glow-2: rgba(217, 239, 232, 0.4);
   --background: var(--campus-canvas);
   --foreground: var(--campus-ink);
+  /* Data-viz tokens: categorical (lost/found), single-series, status, chrome */
+  --viz-lost: #257de0;
+  --viz-found: #f47230;
+  --viz-primary: #0e6f68;
+  --viz-good: #0aac23;
+  --viz-warning: #d99400;
+  --viz-critical: #dc3c3d;
+  --viz-grid: #e4ecea;
+  --viz-axis: #b8c7c3;
+  color-scheme: light;
+}
+
+.dark {
+  --campus-teal: #2a9d92;
+  --campus-teal-dark: #7fd6cd;
+  --campus-sky: #143b37;
+  --campus-ink: #e4eeeb;
+  --campus-muted: #9db0ab;
+  --campus-border: #2a3d39;
+  --campus-mist: #172825;
+  --campus-canvas: #0c1715;
+  --campus-surface: #12211e;
+  --body-glow-1: rgba(14, 111, 104, 0.22);
+  --body-glow-2: rgba(14, 111, 104, 0.12);
+  --viz-lost: #338ced;
+  --viz-found: #e76624;
+  --viz-primary: #2a9d92;
+  --viz-good: #0aac23;
+  --viz-warning: #fbb315;
+  --viz-critical: #dc3c3d;
+  --viz-grid: #20322e;
+  --viz-axis: #3b514c;
+  color-scheme: dark;
+
+  /* Status tints used by alerts and badges */
+  --color-amber-50: #2a2210;
+  --color-amber-100: #3a2d0f;
+  --color-amber-200: #5a4515;
+  --color-amber-700: #f2c55c;
+  --color-amber-800: #f5d27a;
+  --color-amber-900: #f8dd98;
+  --color-red-50: #2c1416;
+  --color-red-100: #3d1619;
+  --color-red-200: #5c2226;
+  --color-red-700: #f59a9a;
+  --color-red-800: #f8b0b0;
+  --color-rose-50: #2c1420;
+  --color-rose-200: #5c2238;
+  --color-rose-700: #f59ab8;
+  --color-emerald-50: #10261e;
+  --color-emerald-100: #123326;
+  --color-emerald-200: #1d4a38;
+  --color-emerald-700: #6ee0b0;
+  --color-emerald-800: #8ee8c2;
 }
 
 @theme inline {
@@ -24,6 +83,7 @@
   --color-campus-border: var(--campus-border);
   --color-campus-mist: var(--campus-mist);
   --color-campus-canvas: var(--campus-canvas);
+  --color-campus-surface: var(--campus-surface);
   --font-sans: var(--font-body);
   --font-display: var(--font-display);
 }
@@ -31,8 +91,8 @@
 body {
   overflow-x: hidden;
   background:
-    radial-gradient(ellipse 70% 45% at 8% -8%, rgba(200, 235, 230, 0.55) 0%, transparent 55%),
-    radial-gradient(ellipse 50% 35% at 100% 0%, rgba(217, 239, 232, 0.4) 0%, transparent 50%),
+    radial-gradient(ellipse 70% 45% at 8% -8%, var(--body-glow-1) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 35% at 100% 0%, var(--body-glow-2) 0%, transparent 50%),
     var(--campus-canvas);
   color: var(--foreground);
   font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;

@@ -24,7 +24,11 @@ service cloud.firestore {
         && request.resource.data.email is string
         && request.resource.data.name is string;
       allow update: if isAdmin()
-        || (isOwner(userId) && request.resource.data.role == resource.data.role);
+        || (isOwner(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 2
+          && request.resource.data.name.size() <= 80);
     }
 
     match /items/{itemId} {

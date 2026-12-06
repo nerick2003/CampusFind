@@ -11,13 +11,16 @@ import {
 } from 'react'
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
   updateProfile,
   type User,
 } from 'firebase/auth'
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { getClientAuth, getClientDb, isFirebaseConfigured } from '@/lib/firebase/client'
 import { normalizeAuthEmail } from '@/lib/auth/normalize-email'
 import type { AppUser, UserRole } from '@/types'
@@ -36,6 +39,8 @@ type AuthContextValue = {
     role: Exclude<UserRole, 'admin'>
   ) => Promise<void>
   logout: () => Promise<void>
+  updateName: (name: string) => Promise<void>
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>
   refreshProfile: () => Promise<void>
 }
 
@@ -136,6 +141,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setProfile(null)
   }, [])
 
+  const updateName = useCallback(async (name: string) => {
+    const current = getClientAuth().currentUser
+    if (!current) throw new Error('You are not signed in')
+    const trimmed = name.trim()
+    await updateDoc(doc(getClientDb(), 'users', current.uid), {
+      name: trimmed,
+      updatedAt: new Date().toISOString(),
+    })
+    await updateProfile(current, { displayName: trimmed })
+    setProfile((prev) => (prev ? { ...prev, name: trimmed } : prev))
+  }, [])
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const current = getClientAuth().currentUser
+      if (!current?.email) throw new Error('You are not signed in')
+      const credential = EmailAuthProvider.credential(current.email, currentPassword)
+      await reauthenticateWithCredential(current, credential)
+      await updatePassword(current, newPassword)
+    },
+    []
+  )
+
   const refreshProfile = useCallback(async () => {
     if (user) await loadProfile(user)
   }, [loadProfile, user])
@@ -149,9 +177,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       login,
       register,
       logout,
+      updateName,
+      changePassword,
       refreshProfile,
     }),
-    [user, profile, loading, configured, login, register, logout, refreshProfile]
+    [
+      user,
+      profile,
+      loading,
+      configured,
+      login,
+      register,
+      logout,
+      updateName,
+      changePassword,
+      refreshProfile,
+    ]
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

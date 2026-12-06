@@ -20,7 +20,7 @@ export const Textarea = ({
       <textarea
         id={inputId}
         className={cn(
-          'min-h-28 w-full rounded-lg border border-campus-border bg-white px-3 py-2.5 text-base text-campus-ink outline-none ring-campus-teal focus:ring-2',
+          'min-h-28 w-full rounded-lg border border-campus-border bg-campus-surface px-3 py-2.5 text-base text-campus-ink outline-none ring-campus-teal focus:ring-2',
           className
         )}
         {...props}

@@ -2,7 +2,7 @@ import type { FormHTMLAttributes, HTMLAttributes, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 const surfaceClass =
-  'rounded-xl border border-campus-border bg-white p-4 shadow-sm sm:p-5'
+  'rounded-xl border border-campus-border bg-campus-surface p-4 shadow-sm sm:p-5'
 
 type SurfaceFormProps = {
   as: 'form'
