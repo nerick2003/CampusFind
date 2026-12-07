@@ -8,6 +8,7 @@ const buttonVariants = {
     'border border-campus-border bg-campus-surface text-campus-ink hover:bg-campus-mist',
   ghost: 'text-campus-ink hover:bg-campus-mist',
   danger: 'bg-red-600 text-white hover:bg-red-700',
+  light: 'bg-white text-[#0b574f] shadow-sm hover:bg-white/90',
   outline:
     'border border-white/40 bg-white/10 text-white backdrop-blur hover:bg-white/20',
 } as const

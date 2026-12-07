@@ -7,8 +7,10 @@ import { loginSchema } from '@/lib/schemas'
 import { useAuth } from '@/contexts/auth-context'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/components/ui/page-header'
-import { Surface } from '@/components/ui/surface'
+import { PasswordInput } from '@/components/auth/password-input'
+import { FirebaseNotice, FormError } from '@/components/auth/auth-notices'
+
+const isDev = process.env.NODE_ENV === 'development'
 
 export default function LoginPage() {
   const { login, configured } = useAuth()
@@ -36,59 +38,69 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="page-stack">
-      <PageHeader
-        title="Sign in"
-        description="Access lost-and-found reports, claims, and the campus assistant."
-      />
-
-      {!configured ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          Firebase is not connected yet. Open <code>.env.local</code>, paste your
-          Firebase web config values into the <code>NEXT_PUBLIC_FIREBASE_*</code> fields,
-          then restart <code>npm run dev</code>.
-        </p>
-      ) : (
-        <p className="rounded-lg border border-campus-border bg-campus-mist p-3 text-xs text-campus-muted">
-          Admin: username <code className="font-semibold text-campus-ink">nerick69</code> ·
-          password <code className="font-semibold text-campus-ink">nerick123</code>
-        </p>
-      )}
-
-      <Surface as="form" onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-        <Input
-          name="email"
-          type="text"
-          label="Email or username"
-          required
-          autoComplete="username"
-          placeholder="nerick69"
-          defaultValue="nerick69"
-        />
-        <Input
-          name="password"
-          type="password"
-          label="Password"
-          required
-          autoComplete="current-password"
-          defaultValue="nerick123"
-        />
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <Button type="submit" disabled={loading || !configured} className="w-full">
-          {!configured
-            ? 'Connect Firebase first'
-            : loading
-              ? 'Signing in...'
-              : 'Sign in'}
-        </Button>
-      </Surface>
-
-      <p className="text-sm text-campus-muted">
-        No account?{' '}
-        <Link href="/register" className="font-semibold text-campus-teal">
-          Register
-        </Link>
+    <div>
+      <h1 className="font-display text-3xl font-semibold tracking-tight text-campus-ink">
+        Welcome back
+      </h1>
+      <p className="mt-2 text-sm text-campus-muted sm:text-base">
+        Sign in to check your reports, matches, and claims.
       </p>
+
+      <div className="mt-8 space-y-6">
+        {!configured ? <FirebaseNotice /> : null}
+
+        {configured && isDev ? (
+          <div className="rounded-lg border border-dashed border-campus-border bg-campus-mist px-4 py-3 text-xs text-campus-muted">
+            <span className="font-semibold text-campus-ink">Dev admin:</span> username{' '}
+            <code className="font-semibold text-campus-ink">nerick69</code> · password{' '}
+            <code className="font-semibold text-campus-ink">nerick123</code>
+          </div>
+        ) : null}
+
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
+          <Input
+            name="email"
+            type="text"
+            label="Email or username"
+            required
+            autoComplete="username"
+            placeholder="you@campus.edu"
+            defaultValue={isDev ? 'nerick69' : undefined}
+            className="transition focus:border-campus-teal"
+          />
+          <PasswordInput
+            name="password"
+            label="Password"
+            required
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            defaultValue={isDev ? 'nerick123' : undefined}
+          />
+
+          {error ? <FormError message={error} /> : null}
+
+          <Button
+            type="submit"
+            disabled={loading || !configured}
+            className="w-full shadow-sm"
+          >
+            {!configured ? 'Connect Firebase first' : loading ? 'Signing in…' : 'Sign in'}
+          </Button>
+        </form>
+
+        <div className="flex items-center gap-4 text-xs text-campus-muted">
+          <span className="h-px flex-1 bg-campus-border" />
+          New to CampusFind?
+          <span className="h-px flex-1 bg-campus-border" />
+        </div>
+
+        <Link
+          href="/register"
+          className="flex min-h-11 w-full items-center justify-center rounded-lg border border-campus-border bg-campus-surface px-4 py-2.5 text-sm font-semibold text-campus-ink transition hover:bg-campus-mist"
+        >
+          Create an account
+        </Link>
+      </div>
     </div>
   )
 }

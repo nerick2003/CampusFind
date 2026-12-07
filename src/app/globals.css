@@ -122,3 +122,25 @@ body {
   outline: 2px solid var(--campus-teal);
   outline-offset: 2px;
 }
+
+/* Hanging tags on the landing page */
+.tag-sway {
+  transform: rotate(var(--tilt, 0deg));
+  animation: tag-sway 6s ease-in-out infinite;
+}
+
+@keyframes tag-sway {
+  0%,
+  100% {
+    transform: rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: rotate(calc(var(--tilt, 0deg) * -0.4));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-sway {
+    animation: none;
+  }
+}

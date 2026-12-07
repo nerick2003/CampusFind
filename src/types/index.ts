@@ -92,6 +92,7 @@ export type ChatMessage = {
   role: 'user' | 'assistant' | 'system'
   content: string
   createdAt: string
+  imageCount?: number
 }
 
 export type ChatSession = {

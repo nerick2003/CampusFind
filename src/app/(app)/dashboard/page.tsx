@@ -7,13 +7,13 @@ import { useAuth } from '@/contexts/auth-context'
 import { listItems } from '@/lib/services/items'
 import { listNotifications } from '@/lib/services/notifications'
 import { ItemCard } from '@/components/items/item-card'
+import { AssistantHero } from '@/components/dashboard/assistant-hero'
 import { Badge } from '@/components/ui/badge'
 import { EmptyState } from '@/components/ui/empty-state'
 import { LinkButton } from '@/components/ui/button'
 import {
   ArrowRightIcon,
   BellIcon,
-  ChatIcon,
   ImageIcon,
   MapPinIcon,
   PackageIcon,
@@ -94,6 +94,9 @@ export default function DashboardPage() {
         </p>
       ) : null}
 
+      {/* AI assistant — the highlight of CampusFind */}
+      <AssistantHero firstName={firstName} />
+
       {/* Stats */}
       <section aria-label="Summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {stats.map(({ label, value, icon: Icon }) => (
@@ -153,10 +156,10 @@ export default function DashboardPage() {
                 description="Help return something to its owner"
               />
               <QuickAction
-                href="/chat"
-                icon={ChatIcon}
-                title="Ask the campus assistant"
-                description="Get help searching or filing a claim"
+                href="/search"
+                icon={SearchIcon}
+                title="Search listings"
+                description="Browse lost and found items on campus"
               />
             </div>
           </section>

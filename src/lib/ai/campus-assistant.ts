@@ -23,8 +23,23 @@ const includesAny = (text: string, keywords: string[]) =>
  * Built-in campus lost-and-found assistant (no external API required).
  * Routes user messages to practical CampusFind guidance and deep links.
  */
-export const campusAssistant = (message: string): CampusAssistantResult => {
+export const campusAssistant = (
+  message: string,
+  options: { imageCount?: number } = {}
+): CampusAssistantResult => {
   const text = message.trim().toLowerCase()
+  const imageCount = options.imageCount ?? 0
+
+  if (imageCount > 0) {
+    const base = text ? campusAssistant(message) : null
+    const thanks = imageCount === 1 ? 'Thanks for the photo!' : `Thanks for the ${imageCount} photos!`
+    return {
+      reply: `${thanks} I can't analyze images in offline mode, but photos make reports much easier to match. If you found this item, open Report Found and attach the photo with where and when you found it. If it's something you lost, open Report Lost and add the photo with a public description—keep serial numbers or unique marks in the private details field.${
+        base ? `\n\n${base.reply}` : ''
+      }`,
+      links: base?.links ?? [LINKS.found, LINKS.lost, LINKS.search],
+    }
+  }
 
   if (!text) {
     return {

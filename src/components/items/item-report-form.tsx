@@ -91,7 +91,7 @@ export const ItemReportForm = ({ type }: { type: ItemType }) => {
             body: JSON.stringify({ itemId }),
           })
         } catch {
-          // AI matching is optional when OpenAI is not configured
+          // AI matching is optional when Claude is not configured
         }
       }
 

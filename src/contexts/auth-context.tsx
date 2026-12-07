@@ -1,5 +1,6 @@
 'use client'
 
+import { clearStoredChat } from '@/lib/chat-storage'
 import {
   createContext,
   useCallback,
@@ -138,6 +139,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = useCallback(async () => {
     await signOut(getClientAuth())
+    clearStoredChat()
     setProfile(null)
   }, [])
 

@@ -77,10 +77,41 @@ export const claimDecisionSchema = z.object({
   adminNotes: z.string().max(1000).optional().default(''),
 })
 
-export const chatRequestSchema = z.object({
-  sessionId: z.string().optional().nullable(),
-  message: z.string().min(1).max(2000),
-})
+export const CHAT_MAX_IMAGES = 3
+// ~1.5 MB of base64 per image (images are downscaled client-side before upload)
+export const CHAT_MAX_IMAGE_CHARS = 2_000_000
+/** Most recent turns the browser sends as conversation context */
+export const CHAT_MAX_HISTORY = 20
+export const CHAT_MAX_HISTORY_CHARS = 4000
+
+export const chatRequestSchema = z
+  .object({
+    sessionId: z.string().optional().nullable(),
+    message: z.string().max(2000).default(''),
+    images: z
+      .array(
+        z
+          .string()
+          .max(CHAT_MAX_IMAGE_CHARS, 'Image is too large')
+          .regex(/^data:image\/(png|jpe?g|webp|gif);base64,/, 'Unsupported image format')
+      )
+      .max(CHAT_MAX_IMAGES, `You can attach up to ${CHAT_MAX_IMAGES} images`)
+      .default([]),
+    /** Recent text-only turns from the browser, used when the server has no stored session. */
+    history: z
+      .array(
+        z.object({
+          role: z.enum(['user', 'assistant']),
+          content: z.string().max(CHAT_MAX_HISTORY_CHARS),
+          imageCount: z.number().int().min(0).max(CHAT_MAX_IMAGES).optional(),
+        })
+      )
+      .max(CHAT_MAX_HISTORY)
+      .default([]),
+  })
+  .refine((data) => data.message.trim().length > 0 || data.images.length > 0, {
+    message: 'Send a message or attach an image',
+  })
 
 export const suggestMatchesSchema = z.object({
   itemId: z.string().min(1),

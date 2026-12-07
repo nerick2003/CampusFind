@@ -10,7 +10,7 @@ Built from the CampusFind system project proposal using **Next.js 15 (App Router
 - Lost and found item reporting with optional photo upload
 - Search and browse listings
 - Rule-based potential match detection
-- Optional AI-assisted match suggestions (OpenAI when configured)
+- Optional AI-assisted match suggestions (Google Gemini or Claude when configured)
 - Claim submission with ownership verification answers
 - Administrator dashboard for approval and release
 - In-app notifications
@@ -22,7 +22,7 @@ Built from the CampusFind system project proposal using **Next.js 15 (App Router
 | --- | --- |
 | App | Next.js 15 App Router, TypeScript, Tailwind CSS |
 | Auth / DB / files | Firebase Authentication, Cloud Firestore, Firebase Storage |
-| Assistant | Built-in intent assistant (`src/lib/ai/campus-assistant.ts`); optional OpenAI via `/api/ai/*` |
+| Assistant | Built-in intent assistant (`src/lib/ai/campus-assistant.ts`); optional Gemini (free tier) or Claude via `/api/ai/*` |
 | Validation | Zod |
 
 ## Setup
@@ -54,7 +54,7 @@ Fill in:
   - Register once with username **`nerick69`** and password **`nerick123`** to create the admin
   - Username `nerick69` is stored as `nerick69@campusfind.app` for Firebase Auth
 - `FIREBASE_ADMIN_*` (optional) from the service account JSON (`private_key` keep newlines as `\n`) — server chat sessions and `/api/ai/*` auth
-- `OPENAI_API_KEY` (optional) — richer API chat replies and AI match ranking; `/chat` works without it
+- `GEMINI_API_KEY` (optional, free tier) or `ANTHROPIC_API_KEY` (optional, paid) — AI chat replies (incl. photo analysis) and AI match ranking; `/chat` works without it
 
 4. **Deploy security rules**
 
@@ -90,13 +90,13 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Matching
 
 1. **Rule-based** — category, color, location keywords, date window, description overlap (`src/lib/matching/rule-based.ts`)
-2. **AI (optional)** — when `OPENAI_API_KEY` is set, `POST /api/ai/suggest-matches` ranks candidates and stores `matches` with `source: "ai"`
+2. **AI (optional)** — when an AI key is set, `POST /api/ai/suggest-matches` ranks candidates and stores `matches` with `source: "ai"`
 
 Claims still require admin ownership verification before release.
 
 ## Campus assistant
 
-`/chat` uses a built-in intent assistant (report, search, claim, verify, match, workflow). No OpenAI or Firebase Admin credentials are required for the chat UI. If Admin + OpenAI are configured, `POST /api/ai/chat` can persist sessions and prefer OpenAI replies with local fallback.
+`/chat` uses a built-in intent assistant (report, search, claim, verify, match, workflow). No AI key or Firebase Admin credentials are required for the chat UI. If `GEMINI_API_KEY` or `ANTHROPIC_API_KEY` is set (pick with `AI_PROVIDER`), `POST /api/ai/chat` answers with that AI (sessions persist when Firebase Admin is configured) with local fallback.
 
 ## Scripts
 

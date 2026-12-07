@@ -9,12 +9,13 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@google/genai": "^3.7.0",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "firebase": "^13.0.0",
     "firebase-admin": "^14.5.0",
     "next": "15.5.28",
-    "openai": "^7.38.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "zod": "^4.6.7"

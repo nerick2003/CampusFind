@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import OpenAI from 'openai'
 import { z } from 'zod'
+import { aiJson, getAiProvider, logAiError } from '@/lib/ai/provider'
 import { suggestMatchesSchema } from '@/lib/schemas'
 import { getAdminDb, verifyIdToken } from '@/lib/firebase/admin'
 import { scoreItemPair } from '@/lib/matching/rule-based'
@@ -10,7 +10,7 @@ const aiSuggestionSchema = z.object({
   suggestions: z.array(
     z.object({
       candidateId: z.string(),
-      score: z.number().min(0).max(1),
+      score: z.number(),
       rationale: z.string(),
     })
   ),
@@ -71,10 +71,9 @@ export async function POST(request: Request) {
       candidateId: string
       score: number
       rationale: string
-    }> = []
+    }> | null = null
 
-    if (process.env.OPENAI_API_KEY) {
-      const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+    if (getAiProvider()) {
       const compactCandidates = candidates.slice(0, 20).map((c) => ({
         id: c.id,
         title: c.title,
@@ -85,41 +84,39 @@ export async function POST(request: Request) {
         description: c.description.slice(0, 280),
       }))
 
-      const completion = await openai.chat.completions.create({
-        model: 'gpt-4o-mini',
-        response_format: { type: 'json_object' },
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You match campus lost and found item reports. Return JSON {"suggestions":[{"candidateId":"...","score":0-1,"rationale":"..."}]}. Only use provided candidate IDs. Prefer high-confidence overlaps on category, color, location, date, and description. Max 5 suggestions.',
-          },
-          {
-            role: 'user',
-            content: JSON.stringify({
-              source: {
-                id: source.id,
-                type: source.type,
-                title: source.title,
-                category: source.category,
-                color: source.color,
-                location: source.location,
-                dateEvent: source.dateEvent,
-                description: source.description.slice(0, 400),
-              },
-              candidates: compactCandidates,
-            }),
-          },
-        ],
-        temperature: 0.2,
-      })
+      try {
+        const parsedAi = await aiJson({
+          schema: aiSuggestionSchema,
+          system:
+            'You match campus lost and found item reports. Given a source item and candidate items of the opposite type, suggest the candidates most likely to be the same physical item. Only use provided candidate IDs. Score each from 0 to 1 and give a one-sentence rationale. Prefer high-confidence overlaps on category, color, location, date, and description. At most 5 suggestions; return an empty list if nothing is plausible.',
+          user: JSON.stringify({
+            source: {
+              id: source.id,
+              type: source.type,
+              title: source.title,
+              category: source.category,
+              color: source.color,
+              location: source.location,
+              dateEvent: source.dateEvent,
+              description: source.description.slice(0, 400),
+            },
+            candidates: compactCandidates,
+          }),
+        })
 
-      const raw = completion.choices[0]?.message?.content ?? '{"suggestions":[]}'
-      const parsedAi = aiSuggestionSchema.parse(JSON.parse(raw))
-      suggestions = parsedAi.suggestions
-        .filter((s) => candidates.some((c) => c.id === s.candidateId))
-        .slice(0, 5)
-    } else {
+        if (parsedAi) {
+          suggestions = parsedAi.suggestions
+            .filter((s) => candidates.some((c) => c.id === s.candidateId))
+            .map((s) => ({ ...s, score: Math.min(1, Math.max(0, s.score)) }))
+            .slice(0, 5)
+        }
+      } catch (error) {
+        // e.g. free-tier rate limit: fall through to rule-based scoring
+        logAiError('ai/suggest-matches', error)
+      }
+    }
+
+    if (!suggestions) {
       suggestions = candidates
         .map((candidate) => {
           const lost = source.type === 'lost' ? source : candidate
