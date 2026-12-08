@@ -82,10 +82,12 @@ export default function DashboardPage() {
             are released.
           </p>
         </div>
-        <LinkButton href="/search" variant="secondary" className="gap-2 self-start sm:self-auto">
-          <SearchIcon className="h-4 w-4" />
-          Browse all items
-        </LinkButton>
+        <div className="hidden sm:block">
+          <LinkButton href="/search" variant="secondary" className="gap-2">
+            <SearchIcon className="h-4 w-4" />
+            Browse all items
+          </LinkButton>
+        </div>
       </header>
 
       {error ? (
@@ -214,9 +216,11 @@ export default function DashboardPage() {
             description="Campus reports will appear here as they are submitted."
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-2 sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
             {recent.map((item) => (
-              <ItemCard key={item.id} item={item} />
+              <div key={item.id} className="w-[78%] max-w-xs shrink-0 snap-start sm:w-auto sm:max-w-none">
+                <ItemCard item={item} />
+              </div>
             ))}
           </div>
         )}
@@ -262,7 +266,7 @@ const ReportRow = ({ item }: { item: LostFoundItem }) => {
     <li>
       <Link
         href={`/items/${item.id}`}
-        className="group flex items-center gap-4 px-5 py-3.5 transition hover:bg-campus-mist/60"
+        className="group flex items-center gap-3 px-4 py-3.5 transition hover:bg-campus-mist/60 active:bg-campus-mist/60 sm:gap-4 sm:px-5"
       >
         <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-campus-mist">
           {item.photoUrl ? (
@@ -299,7 +303,7 @@ const ReportRow = ({ item }: { item: LostFoundItem }) => {
         {item.status !== item.type ? (
           <Badge tone="neutral">{STATUS_LABELS[item.status] ?? item.status}</Badge>
         ) : null}
-        <ArrowRightIcon className="h-4 w-4 shrink-0 text-campus-muted/60 transition group-hover:translate-x-0.5 group-hover:text-campus-teal" />
+        <ArrowRightIcon className="hidden h-4 w-4 shrink-0 text-campus-muted/60 transition group-hover:translate-x-0.5 group-hover:text-campus-teal sm:block" />
       </Link>
     </li>
   )

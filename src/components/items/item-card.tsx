@@ -44,7 +44,7 @@ const Photo = ({ item, iconClass }: { item: LostFoundItem; iconClass: string }) 
 
 const cardLinkClass = cn(
   'group overflow-hidden rounded-xl border border-campus-border bg-campus-surface shadow-sm',
-  'transition hover:-translate-y-0.5 hover:border-campus-teal/50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal'
+  'transition active:scale-[0.985] hover:-translate-y-0.5 hover:border-campus-teal/50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-campus-teal'
 )
 
 export const ItemCard = ({

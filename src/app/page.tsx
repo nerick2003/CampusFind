@@ -424,11 +424,11 @@ export default function HomePage() {
           <div className="mx-auto max-w-6xl px-6 py-20 sm:py-24">
             <div className="relative overflow-hidden rounded-3xl px-8 py-16 text-center sm:px-16">
               <div
-                className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1600&q=70')] bg-cover bg-center"
+                className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1607237138185-eedd9c632b0b?auto=format&fit=crop&w=1600&q=75')] bg-cover bg-[center_40%]"
                 aria-hidden
               />
               <div
-                className="absolute inset-0 bg-gradient-to-br from-[#0b574f]/95 via-[#0e6f68]/90 to-[#0f1f1c]/90"
+                className="absolute inset-0 bg-gradient-to-br from-[#0b574f]/92 via-[#0e6f68]/82 to-[#0f1f1c]/90"
                 aria-hidden
               />
               <div className="relative">

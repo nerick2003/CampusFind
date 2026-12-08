@@ -57,11 +57,11 @@ export default function AuthLayout({
       {/* Brand panel */}
       <aside className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
         <div
-          className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1400&q=70')] bg-cover bg-center"
+          className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1581605405669-fcdf81165afa?auto=format&fit=crop&w=1400&q=75')] bg-cover bg-center"
           aria-hidden
         />
         <div
-          className="absolute inset-0 bg-linear-to-br from-[#0b574f]/95 via-[#0e6f68]/90 to-[#0f1f1c]/95"
+          className="absolute inset-0 bg-linear-to-br from-[#0b574f]/92 via-[#0e6f68]/80 to-[#0f1f1c]/95"
           aria-hidden
         />
         <div className="relative">

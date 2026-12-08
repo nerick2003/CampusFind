@@ -78,11 +78,11 @@ export const NotificationBell = () => {
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="md:relative">
       <button
         type="button"
         className={cn(
-          'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-campus-muted transition hover:bg-campus-mist hover:text-campus-ink',
+          'relative inline-flex h-10 w-10 items-center md:h-9 md:w-9 justify-center rounded-full text-campus-muted transition hover:bg-campus-mist hover:text-campus-ink',
           open && 'bg-campus-mist text-campus-ink'
         )}
         aria-label={
@@ -94,7 +94,7 @@ export const NotificationBell = () => {
       >
         <BellIcon className="h-5 w-5" />
         {unreadCount > 0 ? (
-          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-none text-white ring-2 ring-campus-surface">
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         ) : null}
@@ -105,7 +105,7 @@ export const NotificationBell = () => {
           id={panelId}
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 top-full z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-campus-border bg-campus-surface shadow-xl"
+          className="absolute inset-x-3 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-campus-border bg-campus-surface shadow-xl md:inset-x-auto md:right-0 md:w-88 md:rounded-xl"
         >
           <div className="flex items-center justify-between border-b border-campus-border/70 px-4 py-3">
             <p className="text-sm font-semibold text-campus-ink">
@@ -136,7 +136,7 @@ export const NotificationBell = () => {
               <p className="text-xs text-campus-muted">Match and claim updates will appear here.</p>
             </div>
           ) : (
-            <ul className="max-h-96 divide-y divide-campus-border/60 overflow-y-auto">
+            <ul className="max-h-[min(24rem,60dvh)] divide-y divide-campus-border/60 overflow-y-auto">
               {items.slice(0, MAX_VISIBLE).map((n) => (
                 <li key={n.id}>
                   <button

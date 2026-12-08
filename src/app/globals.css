@@ -123,6 +123,50 @@ body {
   outline-offset: 2px;
 }
 
+/* Inside the app on phones, the theme switch lives in the account sheet,
+   so the floating button doesn't cover the tab bar or chat composer. */
+@media (max-width: 767px) {
+  body:has([data-mobile-tabbar]) .theme-fab {
+    display: none;
+  }
+}
+
+/* Mobile bottom sheets */
+.sheet-backdrop {
+  animation: sheet-fade 200ms ease-out;
+}
+
+.sheet-panel {
+  animation: sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheet-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet-backdrop,
+  .sheet-panel {
+    animation: none;
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Hanging tags on the landing page */
 .tag-sway {
   transform: rotate(var(--tilt, 0deg));

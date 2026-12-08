@@ -147,7 +147,7 @@ export default function SearchPage() {
           <div
             role="radiogroup"
             aria-label="Item type"
-            className="inline-flex shrink-0 self-start rounded-lg bg-campus-mist p-1"
+            className="flex w-full shrink-0 rounded-lg bg-campus-mist p-1 sm:inline-flex sm:w-auto sm:self-start"
           >
             {TYPE_OPTIONS.map((opt) => {
               const active = type === opt.value
@@ -159,7 +159,7 @@ export default function SearchPage() {
                   aria-checked={active}
                   onClick={() => setType(opt.value)}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-semibold transition',
+                    'flex flex-1 items-center justify-center gap-1.5 rounded-md px-3.5 py-2 text-sm font-semibold transition sm:flex-none sm:py-1.5',
                     active
                       ? 'bg-campus-surface text-campus-ink shadow-sm'
                       : 'text-campus-muted hover:text-campus-ink'
@@ -179,7 +179,7 @@ export default function SearchPage() {
           <div className="hidden h-6 w-px bg-campus-border lg:block" aria-hidden />
 
           <div
-            className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:pb-0"
+            className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-5 sm:px-5 lg:mx-0 lg:px-1 lg:pb-0"
             aria-label="Category"
           >
             <button type="button" className={chipClass(!category)} onClick={() => setCategory('')}>

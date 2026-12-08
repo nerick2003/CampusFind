@@ -349,14 +349,17 @@ export default function ChatPage() {
 
   return (
     <div className="mx-auto max-w-6xl page-stack">
-      <PageHeader
-        title="Campus assistant"
-        description="Ask how to report items, claim found property, or share a photo of an item for help describing it."
-      />
+      {/* On phones the chat fills the screen; the panel header already names the assistant */}
+      <div className="hidden md:block">
+        <PageHeader
+          title="Campus assistant"
+          description="Ask how to report items, claim found property, or share a photo of an item for help describing it."
+        />
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         {/* Chat panel */}
-        <Surface className="flex h-[calc(100dvh-15rem)] min-h-120 flex-col overflow-hidden p-0 sm:p-0">
+        <Surface className="flex h-[calc(100dvh-11.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-88 flex-col overflow-hidden p-0 sm:p-0 md:h-[calc(100dvh-15rem)] md:min-h-120">
           <div className="flex items-center gap-3 border-b border-campus-border bg-campus-mist/60 px-4 py-3 sm:px-5">
             <AssistantAvatar className="h-10 w-10" />
             <div className="min-w-0 flex-1">
@@ -585,7 +588,7 @@ export default function ChatPage() {
         </Surface>
 
         {/* Side panel */}
-        <aside className="flex flex-col gap-4">
+        <aside className="hidden flex-col gap-4 lg:flex">
           <Surface>
             <h2 className="text-sm font-semibold text-campus-ink">Quick actions</h2>
             <ul className="mt-3 space-y-1">

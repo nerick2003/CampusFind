@@ -22,7 +22,7 @@ export const PageHeader = ({
       )}
     >
       <div className="min-w-0 max-w-2xl">
-        <h1 className="font-display text-3xl font-semibold tracking-tight text-campus-ink sm:text-[2rem]">
+        <h1 className="font-display text-[1.75rem] font-semibold leading-tight tracking-tight text-campus-ink sm:text-[2rem]">
           {title}
         </h1>
         {description ? (
