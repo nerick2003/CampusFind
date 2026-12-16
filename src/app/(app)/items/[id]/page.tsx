@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '@/contexts/auth-context'
-import { getItemById, updateItemStatus } from '@/lib/services/items'
+import { getItemById, getItemPrivateDetails, updateItemStatus } from '@/lib/services/items'
 import { listMatchesForItem } from '@/lib/services/matches'
 import { createClaim } from '@/lib/services/claims'
 import { createNotification } from '@/lib/services/notifications'
@@ -79,6 +79,10 @@ export default function ItemDetailPage() {
     const load = async () => {
       try {
         const found = await getItemById(params.id)
+        if (found && (profile?.role === 'admin' || profile?.uid === found.reporterId)) {
+          const privateMarks = await getItemPrivateDetails(found.id).catch(() => '')
+          if (privateMarks) found.identifyingMarks = privateMarks
+        }
         setItem(found)
         if (found) {
           const m = await listMatchesForItem(found.id)
@@ -90,7 +94,15 @@ export default function ItemDetailPage() {
               return { ...match, other }
             })
           )
-          setMatches(withItems.sort((a, b) => b.score - a.score))
+          // A pair can be saved once by the rule scorer and once by the AI: show it once,
+          // keeping the higher-scoring entry.
+          const byPair = new Map<string, MatchWithItem>()
+          for (const match of withItems) {
+            const key = `${match.lostItemId}:${match.foundItemId}`
+            const kept = byPair.get(key)
+            if (!kept || match.score > kept.score) byPair.set(key, match)
+          }
+          setMatches([...byPair.values()].sort((a, b) => b.score - a.score))
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load item')
@@ -99,7 +111,7 @@ export default function ItemDetailPage() {
       }
     }
     void load()
-  }, [params.id])
+  }, [params.id, profile?.role, profile?.uid])
 
   const canSeePrivate = profile?.role === 'admin' || profile?.uid === item?.reporterId
 

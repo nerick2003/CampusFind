@@ -9,6 +9,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from 'firebase/firestore'
@@ -50,11 +51,17 @@ export type CreateItemInput = {
   reporterName: string
 }
 
+// Private identifying details are kept in items/{id}/private/details, readable only by the
+// reporter and admins (see firestore.rules). The public item doc never holds them.
+const privateDetailsRef = (itemId: string) =>
+  doc(getClientDb(), 'items', itemId, 'private', 'details')
+
 export const createItem = async (input: CreateItemInput) => {
   const now = new Date().toISOString()
   const status: ItemStatus = input.type === 'lost' ? 'lost' : 'found'
+  const { identifyingMarks, ...publicFields } = input
   const docRef = await addDoc(collection(getClientDb(), 'items'), {
-    ...input,
+    ...publicFields,
     storageLocation: input.storageLocation ?? null,
     photoUrl: input.photoUrl ?? null,
     status,
@@ -62,7 +69,16 @@ export const createItem = async (input: CreateItemInput) => {
     updatedAt: now,
     createdAtServer: serverTimestamp(),
   })
+  if (identifyingMarks.trim()) {
+    await setDoc(privateDetailsRef(docRef.id), { identifyingMarks, updatedAt: now })
+  }
   return docRef.id
+}
+
+/** Only call for the item's reporter or an admin; anyone else is denied by the rules. */
+export const getItemPrivateDetails = async (itemId: string) => {
+  const snap = await getDoc(privateDetailsRef(itemId))
+  return snap.exists() ? String(snap.data().identifyingMarks ?? '') : ''
 }
 
 export const uploadItemPhoto = async (uid: string, file: File) => {

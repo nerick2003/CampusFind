@@ -19,10 +19,15 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
+      // Only student/staff may self-register. 'admin' is allowed solely for the seed account,
+      // checked against the verified Auth token rather than anything the client sends.
       allow create: if isOwner(userId)
-        && request.resource.data.role in ['student', 'staff', 'admin']
         && request.resource.data.email is string
-        && request.resource.data.name is string;
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && (request.resource.data.role in ['student', 'staff']
+          || (request.resource.data.role == 'admin'
+            && request.auth.token.email == 'nerick69@campusfind.app'));
       allow update: if isAdmin()
         || (isOwner(userId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
@@ -33,11 +38,25 @@ service cloud.firestore {
 
     match /items/{itemId} {
       allow read: if isSignedIn();
+      // Private identifying details live in items/{itemId}/private/details, never on the
+      // public item doc (which every signed-in user can read).
       allow create: if isSignedIn()
-        && request.resource.data.reporterId == request.auth.uid;
-      allow update: if isAdmin()
-        || (isSignedIn() && resource.data.reporterId == request.auth.uid);
+        && request.resource.data.reporterId == request.auth.uid
+        && !('identifyingMarks' in request.resource.data);
+      allow update: if !request.resource.data.diff(resource.data).addedKeys().hasAny(['identifyingMarks'])
+        && !request.resource.data.diff(resource.data).changedKeys().hasAny(['identifyingMarks'])
+        && (isAdmin()
+          || (isSignedIn() && resource.data.reporterId == request.auth.uid));
       allow delete: if isAdmin();
+
+      match /private/{docId} {
+        function itemReporter() {
+          return get(/databases/$(database)/documents/items/$(itemId)).data.reporterId;
+        }
+        allow read: if isAdmin() || (isSignedIn() && itemReporter() == request.auth.uid);
+        allow create, update: if isSignedIn() && itemReporter() == request.auth.uid;
+        allow delete: if isAdmin();
+      }
     }
 
     match /matches/{matchId} {

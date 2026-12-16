@@ -3,8 +3,13 @@ import { z } from 'zod'
 import { aiJson, getAiProvider, logAiError } from '@/lib/ai/provider'
 import { suggestMatchesSchema } from '@/lib/schemas'
 import { getAdminDb, verifyIdToken } from '@/lib/firebase/admin'
-import { scoreItemPair } from '@/lib/matching/rule-based'
+import { isDatePlausible, scoreAgainst } from '@/lib/matching/rule-based'
 import type { LostFoundItem } from '@/types'
+
+/** AI suggestions below this confidence are dropped instead of notifying anyone. */
+const AI_MIN_SCORE = 0.5
+/** How many candidates the AI reviews: the most relevant by rule score, newest first on ties. */
+const AI_CANDIDATE_LIMIT = 25
 
 const aiSuggestionSchema = z.object({
   suggestions: z.array(
@@ -56,12 +61,21 @@ export async function POST(request: Request) {
     const candidatesSnap = await db
       .collection('items')
       .where('type', '==', opposite)
-      .limit(40)
       .get()
 
-    const candidates = candidatesSnap.docs
+    // Pre-rank every open candidate with the rule scorer so the AI sees the most likely ones,
+    // and drop pairs where the item was found before it was lost.
+    const ranked = candidatesSnap.docs
       .map((docSnap) => mapItem(docSnap.id, docSnap.data() as Record<string, unknown>))
       .filter((item) => !['returned', 'archived'].includes(item.status))
+      .map((candidate) => ({ candidate, rule: scoreAgainst(source, candidate) }))
+      .filter(({ rule }) => isDatePlausible(rule.lost, rule.found))
+      .sort(
+        (a, b) =>
+          b.rule.score - a.rule.score ||
+          b.candidate.createdAt.localeCompare(a.candidate.createdAt)
+      )
+    const candidates = ranked.map(({ candidate }) => candidate)
 
     if (candidates.length === 0) {
       return NextResponse.json({ matches: [] })
@@ -74,7 +88,7 @@ export async function POST(request: Request) {
     }> | null = null
 
     if (getAiProvider()) {
-      const compactCandidates = candidates.slice(0, 20).map((c) => ({
+      const compactCandidates = candidates.slice(0, AI_CANDIDATE_LIMIT).map((c) => ({
         id: c.id,
         title: c.title,
         category: c.category,
@@ -88,7 +102,7 @@ export async function POST(request: Request) {
         const parsedAi = await aiJson({
           schema: aiSuggestionSchema,
           system:
-            'You match campus lost and found item reports. Given a source item and candidate items of the opposite type, suggest the candidates most likely to be the same physical item. Only use provided candidate IDs. Score each from 0 to 1 and give a one-sentence rationale. Prefer high-confidence overlaps on category, color, location, date, and description. At most 5 suggestions; return an empty list if nothing is plausible.',
+            'You match campus lost and found item reports. Given a source item and candidate items of the opposite type, suggest the candidates most likely to be the same physical item. Only use provided candidate IDs. Score each from 0 to 1 and give a one-sentence rationale. Judge whether it is the same physical object: the kind of item in the title and description must agree (a phone is not a charger), colors must be compatible, and the location and date must fit (an item cannot be found before it was lost). Sharing only a category and a common color is NOT enough; score such pairs below 0.5. At most 5 suggestions; return an empty list if nothing is plausible.',
           user: JSON.stringify({
             source: {
               id: source.id,
@@ -108,6 +122,8 @@ export async function POST(request: Request) {
           suggestions = parsedAi.suggestions
             .filter((s) => candidates.some((c) => c.id === s.candidateId))
             .map((s) => ({ ...s, score: Math.min(1, Math.max(0, s.score)) }))
+            .filter((s) => s.score >= AI_MIN_SCORE)
+            .sort((a, b) => b.score - a.score)
             .slice(0, 5)
         }
       } catch (error) {
@@ -117,20 +133,14 @@ export async function POST(request: Request) {
     }
 
     if (!suggestions) {
-      suggestions = candidates
-        .map((candidate) => {
-          const lost = source.type === 'lost' ? source : candidate
-          const found = source.type === 'found' ? source : candidate
-          const scored = scoreItemPair(lost, found)
-          return {
-            candidateId: candidate.id,
-            score: scored.score,
-            rationale: `Fallback scoring: ${scored.rationale}`,
-          }
-        })
-        .filter((s) => s.score >= 0.45)
-        .sort((a, b) => b.score - a.score)
+      suggestions = ranked
+        .filter(({ rule }) => rule.isMatch)
         .slice(0, 5)
+        .map(({ candidate, rule }) => ({
+          candidateId: candidate.id,
+          score: rule.score,
+          rationale: `Fallback scoring: ${rule.rationale}`,
+        }))
     }
 
     const created: string[] = []

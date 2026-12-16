@@ -10,8 +10,6 @@ import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/password-input'
 import { FirebaseNotice, FormError } from '@/components/auth/auth-notices'
 
-const isDev = process.env.NODE_ENV === 'development'
-
 export default function LoginPage() {
   const { login, configured } = useAuth()
   const router = useRouter()
@@ -49,14 +47,6 @@ export default function LoginPage() {
       <div className="mt-8 space-y-6">
         {!configured ? <FirebaseNotice /> : null}
 
-        {configured && isDev ? (
-          <div className="rounded-lg border border-dashed border-campus-border bg-campus-mist px-4 py-3 text-xs text-campus-muted">
-            <span className="font-semibold text-campus-ink">Dev admin:</span> username{' '}
-            <code className="font-semibold text-campus-ink">nerick69</code> · password{' '}
-            <code className="font-semibold text-campus-ink">nerick123</code>
-          </div>
-        ) : null}
-
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-5">
           <Input
             name="email"
@@ -65,7 +55,6 @@ export default function LoginPage() {
             required
             autoComplete="username"
             placeholder="you@campus.edu"
-            defaultValue={isDev ? 'nerick69' : undefined}
             className="transition focus:border-campus-teal"
           />
           <PasswordInput
@@ -74,7 +63,6 @@ export default function LoginPage() {
             required
             autoComplete="current-password"
             placeholder="Enter your password"
-            defaultValue={isDev ? 'nerick123' : undefined}
           />
 
           {error ? <FormError message={error} /> : null}
