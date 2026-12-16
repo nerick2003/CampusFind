@@ -110,11 +110,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         password
       )
       await updateProfile(credential.user, { displayName: name })
-      const seedAdmin = process.env.NEXT_PUBLIC_ADMIN_SEED_EMAIL
-      const resolvedRole: UserRole =
-        seedAdmin && normalizedEmail === seedAdmin.toLowerCase()
-          ? 'admin'
-          : role
+      // Self-registration is always student/staff; admins are promoted in the Firebase console.
+      const resolvedRole: UserRole = role
       const createdAt = new Date().toISOString()
       await setDoc(doc(getClientDb(), 'users', credential.user.uid), {
         name,

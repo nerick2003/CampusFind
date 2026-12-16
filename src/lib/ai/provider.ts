@@ -37,13 +37,14 @@ export const aiJson = async <T extends z.ZodType>(input: {
   system: string
   user: string
   schema: T
+  images?: string[]
 }): Promise<z.infer<T> | null> => {
   const provider = getAiProvider()
   if (!provider) return null
 
   const jsonSchema = z.toJSONSchema(input.schema) as Record<string, unknown>
   delete jsonSchema.$schema
-  const request = { system: input.system, user: input.user, jsonSchema }
+  const request = { system: input.system, user: input.user, jsonSchema, images: input.images }
 
   const raw = provider === 'gemini' ? await geminiJson(request) : await claudeJson(request)
   if (!raw) return null

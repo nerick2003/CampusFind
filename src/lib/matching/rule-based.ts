@@ -59,7 +59,7 @@ const normalizeToken = (raw: string) => {
   return ALIASES[token] ?? token
 }
 
-const tokenize = (text: string, ignore: Set<string> = STOPWORDS) => {
+export const tokenize = (text: string, ignore: Set<string> = STOPWORDS) => {
   const tokens = text
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')

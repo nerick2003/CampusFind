@@ -9,16 +9,17 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/password-input'
 import { FirebaseNotice, FormError } from '@/components/auth/auth-notices'
+import { describeAuthError, type AuthErrorInfo } from '@/lib/auth-errors'
 
 export default function LoginPage() {
   const { login, configured } = useAuth()
   const router = useRouter()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<(AuthErrorInfo & { id: number }) | null>(null)
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setError('')
+    setError(null)
     setLoading(true)
     try {
       const form = new FormData(event.currentTarget)
@@ -29,7 +30,7 @@ export default function LoginPage() {
       await login(parsed.email, parsed.password)
       router.push('/dashboard')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
+      setError({ ...describeAuthError(err, 'Sign-in failed'), id: Date.now() })
     } finally {
       setLoading(false)
     }
@@ -65,7 +66,14 @@ export default function LoginPage() {
             placeholder="Enter your password"
           />
 
-          {error ? <FormError message={error} /> : null}
+          {error ? (
+            <FormError
+              key={error.id}
+              title={error.title}
+              message={error.message}
+              onDismiss={() => setError(null)}
+            />
+          ) : null}
 
           <Button
             type="submit"

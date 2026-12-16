@@ -19,15 +19,14 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      // Only student/staff may self-register. 'admin' is allowed solely for the seed account,
-      // checked against the verified Auth token rather than anything the client sends.
+      // Only student/staff may self-register. Admins are never created from the client:
+      // promote an account by setting users/{uid}.role = 'admin' in the Firebase console
+      // (or with the Admin SDK), which these rules do not govern.
       allow create: if isOwner(userId)
         && request.resource.data.email is string
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.name is string
-        && (request.resource.data.role in ['student', 'staff']
-          || (request.resource.data.role == 'admin'
-            && request.auth.token.email == 'nerick69@campusfind.app'));
+        && request.resource.data.role in ['student', 'staff'];
       allow update: if isAdmin()
         || (isOwner(userId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'updatedAt'])
@@ -46,7 +45,13 @@ service cloud.firestore {
       allow update: if !request.resource.data.diff(resource.data).addedKeys().hasAny(['identifyingMarks'])
         && !request.resource.data.diff(resource.data).changedKeys().hasAny(['identifyingMarks'])
         && (isAdmin()
-          || (isSignedIn() && resource.data.reporterId == request.auth.uid));
+          || (isSignedIn() && resource.data.reporterId == request.auth.uid)
+          // A claimant may only flag an open found item as under verification.
+          || (isSignedIn()
+            && resource.data.type == 'found'
+            && resource.data.status in ['found', 'matching']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && request.resource.data.status == 'under_verification'));
       allow delete: if isAdmin();
 
       match /private/{docId} {
@@ -70,14 +75,69 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.claimantId == request.auth.uid);
       allow create: if isSignedIn()
         && request.resource.data.claimantId == request.auth.uid
+        && request.resource.data.claimantName == userDoc().name
         && request.resource.data.status == 'pending';
       allow update: if isAdmin();
     }
 
     match /notifications/{notifId} {
-      allow read, update: if isSignedIn()
+      function itemData(id) {
+        return get(/databases/$(database)/documents/items/$(id)).data;
+      }
+
+      function claimData(id) {
+        return get(/databases/$(database)/documents/claims/$(id)).data;
+      }
+
+      function hasValidShape(d) {
+        return d.keys().hasOnly(['userId', 'type', 'message', 'relatedId', 'candidateItemId',
+            'read', 'createdAt', 'createdAtServer'])
+          && d.userId is string
+          && d.type is string
+          && d.message is string
+          && d.message.size() <= 500
+          && d.read == false;
+      }
+
+      // Sent by a claimant to the reporter of the claimed item. One per claim (fixed doc id),
+      // and the text is fixed so it cannot be used for phishing.
+      function isClaimNotice(d) {
+        return d.type == 'claim'
+          && d.relatedId is string
+          && notifId == 'claim_' + d.relatedId
+          && claimData(d.relatedId).claimantId == request.auth.uid
+          && d.userId == itemData(claimData(d.relatedId).itemId).reporterId
+          && d.message == claimData(d.relatedId).claimantName + ' submitted a claim for "'
+            + itemData(claimData(d.relatedId).itemId).title + '".';
+      }
+
+      // Sent by the reporter of a new item to the reporter of an opposite-type item it matched.
+      // One per item pair (fixed doc id), with fixed text.
+      function isMatchNotice(d) {
+        return d.type == 'match'
+          && d.relatedId is string
+          && d.candidateItemId is string
+          && notifId == 'match_' + d.relatedId + '_' + d.candidateItemId
+          && itemData(d.relatedId).reporterId == request.auth.uid
+          && itemData(d.candidateItemId).type != itemData(d.relatedId).type
+          && d.userId == itemData(d.candidateItemId).reporterId
+          && d.message == 'Potential rule-based match found for "'
+            + itemData(d.candidateItemId).title + '".';
+      }
+
+      allow read: if isSignedIn()
         && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn();
+      // Recipients may only mark as read (never re-address or rewrite a notification).
+      allow update: if isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+      // Users can no longer write arbitrary notifications to other users.
+      allow create: if isSignedIn()
+        && hasValidShape(request.resource.data)
+        && (isAdmin()
+          || isClaimNotice(request.resource.data)
+          || isMatchNotice(request.resource.data));
     }
 
     match /chatSessions/{sessionId} {

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/password-input'
 import { FirebaseNotice, FormError } from '@/components/auth/auth-notices'
+import { describeAuthError, type AuthErrorInfo } from '@/lib/auth-errors'
 import { cn } from '@/lib/utils'
 
 const roles = [
@@ -25,13 +26,13 @@ type Role = (typeof roles)[number]['value']
 export default function RegisterPage() {
   const { register, configured } = useAuth()
   const router = useRouter()
-  const [error, setError] = useState('')
+  const [error, setError] = useState<(AuthErrorInfo & { id: number }) | null>(null)
   const [loading, setLoading] = useState(false)
   const [role, setRole] = useState<Role>('student')
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setError('')
+    setError(null)
     setLoading(true)
     try {
       const form = new FormData(event.currentTarget)
@@ -44,7 +45,7 @@ export default function RegisterPage() {
       await register(parsed.name, parsed.email, parsed.password, parsed.role)
       router.push('/dashboard')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Registration failed')
+      setError({ ...describeAuthError(err, 'Registration failed'), id: Date.now() })
     } finally {
       setLoading(false)
     }
@@ -130,7 +131,14 @@ export default function RegisterPage() {
             hint="At least 6 characters."
           />
 
-          {error ? <FormError message={error} /> : null}
+          {error ? (
+            <FormError
+              key={error.id}
+              title={error.title}
+              message={error.message}
+              onDismiss={() => setError(null)}
+            />
+          ) : null}
 
           <Button
             type="submit"

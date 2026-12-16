@@ -56,10 +56,12 @@ export const geminiChat = async ({ system, history, userText, images }: ChatInpu
 }
 
 /** Returns raw JSON text matching `jsonSchema`, or null. */
-export const geminiJson = async ({ system, user, jsonSchema }: JsonInput) => {
+export const geminiJson = async ({ system, user, jsonSchema, images = [] }: JsonInput) => {
   const response = await getGemini().models.generateContent({
     model: GEMINI_MODEL,
-    contents: user,
+    contents: images.length
+      ? [{ role: 'user', parts: [...images.map(dataUrlToPart), { text: user }] }]
+      : user,
     config: {
       systemInstruction: system,
       responseMimeType: 'application/json',

@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { aiJson, getAiProvider, logAiError } from '@/lib/ai/provider'
 import { suggestMatchesSchema } from '@/lib/schemas'
-import { getAdminDb, verifyIdToken } from '@/lib/firebase/admin'
+import { getAdminDb, isAdminConfigured, verifyIdToken } from '@/lib/firebase/admin'
+import { checkRateLimit } from '@/lib/rate-limit'
 import { isDatePlausible, scoreAgainst } from '@/lib/matching/rule-based'
 import type { LostFoundItem } from '@/types'
 
@@ -10,6 +11,9 @@ import type { LostFoundItem } from '@/types'
 const AI_MIN_SCORE = 0.5
 /** How many candidates the AI reviews: the most relevant by rule score, newest first on ties. */
 const AI_CANDIDATE_LIMIT = 25
+/** Per-user cap: each call may hit the AI provider and scans every opposite-type item. */
+const MATCH_RATE_LIMIT = 10
+const MATCH_RATE_WINDOW_MS = 5 * 60 * 1000
 
 const aiSuggestionSchema = z.object({
   suggestions: z.array(
@@ -45,6 +49,17 @@ export async function POST(request: Request) {
     const decoded = await verifyIdToken(request.headers.get('authorization'))
     if (!decoded) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+    if (!isAdminConfigured()) {
+      return NextResponse.json({ error: 'AI matching is not configured' }, { status: 503 })
+    }
+
+    const limit = checkRateLimit(`ai-match:${decoded.uid}`, MATCH_RATE_LIMIT, MATCH_RATE_WINDOW_MS)
+    if (!limit.ok) {
+      return NextResponse.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } }
+      )
     }
 
     const body = await request.json()

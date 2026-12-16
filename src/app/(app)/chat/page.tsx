@@ -26,6 +26,8 @@ import type { ChatMessage } from '@/types'
 type DisplayMessage = ChatMessage & {
   links?: AssistantLink[]
   images?: string[]
+  /** What the server searched listings for on this user turn; sent back so follow-ups refine it. */
+  searchQuery?: string
 }
 
 type Attachment = { id: string; url: string; name: string }
@@ -144,6 +146,7 @@ const toHistory = (messages: DisplayMessage[]) =>
         role: m.role,
         content: m.content.slice(0, CHAT_MAX_HISTORY_CHARS),
         ...(imageCount > 0 ? { imageCount: Math.min(imageCount, CHAT_MAX_IMAGES) } : {}),
+        ...(m.searchQuery ? { searchQuery: m.searchQuery.slice(0, 200) } : {}),
       }
     })
 
@@ -277,15 +280,16 @@ export default function ChatPage() {
         reply?: string
         links?: AssistantLink[]
         sessionId?: string
+        searchQuery?: string
         error?: string
       }
       if (!res.ok || !data.reply) throw new Error(data.error || 'Assistant unavailable')
       if (data.sessionId) setSessionId(data.sessionId)
-      return { reply: data.reply, links: data.links ?? [] }
+      return { reply: data.reply, links: data.links ?? [], searchQuery: data.searchQuery }
     } catch {
       // Fall back to the built-in assistant so chat always works
       await new Promise((resolve) => setTimeout(resolve, 300))
-      return campusAssistant(message, { imageCount: images.length })
+      return { ...campusAssistant(message, { imageCount: images.length }), searchQuery: undefined }
     }
   }
 
@@ -311,7 +315,12 @@ export default function ChatPage() {
 
     const result = await requestReply(userMessage, images, history)
     setMessages((prev) => [
-      ...prev,
+      // Remember what this turn searched for on the user's message (the last one in the list)
+      ...(result.searchQuery
+        ? prev.map((m, i) =>
+            i === prev.length - 1 && m.role === 'user' ? { ...m, searchQuery: result.searchQuery } : m
+          )
+        : prev),
       {
         role: 'assistant',
         content: result.reply,

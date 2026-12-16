@@ -132,13 +132,14 @@ export default function ItemDetailPage() {
         claimantName: profile.name,
         verificationAnswers: parsed.verificationAnswers,
       })
-      await updateItemStatus(item.id, 'under_verification')
       await createNotification({
         userId: item.reporterId,
         type: 'claim',
         message: `${profile.name} submitted a claim for "${item.title}".`,
         relatedId: claimId,
       })
+      // Rules only allow this while the item is still open (found / matching).
+      await updateItemStatus(item.id, 'under_verification').catch(() => undefined)
       setClaimOk(true)
       setClaimMessage('Claim submitted. An administrator will review ownership.')
       setItem({ ...item, status: 'under_verification' })

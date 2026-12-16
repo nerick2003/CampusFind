@@ -8,6 +8,7 @@ import {
   onSnapshot,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
   writeBatch,
@@ -28,20 +29,35 @@ const mapNotification = (
   createdAt: String(data.createdAt ?? ''),
 })
 
+/**
+ * Notifications other than admin decisions must match firestore.rules exactly: a fixed doc id
+ * (one per claim / item pair) and fixed message text, so users can't send arbitrary messages.
+ */
 export const createNotification = async (input: {
   userId: string
   type: string
   message: string
   relatedId?: string | null
+  candidateItemId?: string
 }) => {
   const now = new Date().toISOString()
-  await addDoc(collection(getClientDb(), 'notifications'), {
+  const data: Record<string, unknown> = {
     ...input,
     relatedId: input.relatedId ?? null,
     read: false,
     createdAt: now,
     createdAtServer: serverTimestamp(),
-  })
+  }
+  if (input.candidateItemId === undefined) delete data.candidateItemId
+
+  const notifications = collection(getClientDb(), 'notifications')
+  if (input.type === 'claim' && input.relatedId) {
+    await setDoc(doc(notifications, `claim_${input.relatedId}`), data)
+  } else if (input.type === 'match' && input.relatedId && input.candidateItemId) {
+    await setDoc(doc(notifications, `match_${input.relatedId}_${input.candidateItemId}`), data)
+  } else {
+    await addDoc(notifications, data)
+  }
 }
 
 export const listNotifications = async (userId: string) => {

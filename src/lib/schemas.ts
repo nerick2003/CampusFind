@@ -104,6 +104,8 @@ export const chatRequestSchema = z
           role: z.enum(['user', 'assistant']),
           content: z.string().max(CHAT_MAX_HISTORY_CHARS),
           imageCount: z.number().int().min(0).max(CHAT_MAX_IMAGES).optional(),
+          /** What the server searched listings for on this turn, so follow-ups can refine it. */
+          searchQuery: z.string().max(200).optional(),
         })
       )
       .max(CHAT_MAX_HISTORY)

@@ -167,6 +167,49 @@ body {
   display: none;
 }
 
+/* Auth form error card: slide in + shake, icon pulse */
+.form-error {
+  animation:
+    form-error-in 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    form-error-shake 420ms 120ms ease-in-out;
+}
+
+.form-error-icon {
+  animation: form-error-pop 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes form-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes form-error-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes form-error-pop {
+  0% {
+    transform: scale(0.4) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form-error,
+  .form-error-icon {
+    animation: none;
+  }
+}
+
 /* Hanging tags on the landing page */
 .tag-sway {
   transform: rotate(var(--tilt, 0deg));

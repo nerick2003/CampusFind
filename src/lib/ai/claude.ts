@@ -72,7 +72,7 @@ export const claudeChat = async ({ system, history, userText, images }: ChatInpu
   return responseText(response)
 }
 
-export const claudeJson = async ({ system, user, jsonSchema }: JsonInput) => {
+export const claudeJson = async ({ system, user, jsonSchema, images = [] }: JsonInput) => {
   const response = await getClaude().beta.messages.create({
     model: CLAUDE_MODEL,
     max_tokens: 4096,
@@ -80,7 +80,14 @@ export const claudeJson = async ({ system, user, jsonSchema }: JsonInput) => {
     fallbacks: 'default',
     output_config: { effort: 'low', format: { type: 'json_schema', schema: jsonSchema } },
     system,
-    messages: [{ role: 'user', content: user }],
+    messages: [
+      {
+        role: 'user',
+        content: images.length
+          ? [...images.map(dataUrlToImageBlock), { type: 'text', text: user }]
+          : user,
+      },
+    ],
   })
   return responseText(response)
 }

@@ -50,11 +50,10 @@ cp .env.example .env.local
 Fill in:
 
 - `NEXT_PUBLIC_FIREBASE_*` from the Firebase web config
-- `NEXT_PUBLIC_ADMIN_SEED_EMAIL` — account that becomes `admin` (default: `nerick69@campusfind.app`)
-  - Register once with username **`nerick69`** and a strong password of your choosing to create the admin (do this before sharing the site, or someone else could claim the username)
-  - Username `nerick69` is stored as `nerick69@campusfind.app` for Firebase Auth
-- `FIREBASE_ADMIN_*` (optional) from the service account JSON (`private_key` keep newlines as `\n`) — server chat sessions and `/api/ai/*` auth
-- `GEMINI_API_KEY` (optional, free tier) or `ANTHROPIC_API_KEY` (optional, paid) — AI chat replies (incl. photo analysis) and AI match ranking; `/chat` works without it
+- `FIREBASE_ADMIN_*` (optional) from the service account JSON (`private_key` keep newlines as `\n`) — server chat session persistence and AI match ranking (`/api/ai/suggest-matches`)
+- `GEMINI_API_KEY` (optional, free tier) or `ANTHROPIC_API_KEY` (optional, paid) — AI chat replies (incl. photo analysis) and AI match ranking; `/chat` works without it. `/api/ai/*` always requires a signed-in user and is rate-limited per user.
+
+**Creating an admin:** registration only creates `student` / `staff` accounts. Register the account normally (usernames like `nerick69` are stored as `nerick69@campusfind.app`), then in the Firebase console open Firestore → `users/{uid}` and set `role` to `admin`.
 
 4. **Deploy security rules**
 

@@ -80,6 +80,7 @@ export const ItemReportForm = ({ type }: { type: ItemType }) => {
             type: 'match',
             message: `Potential rule-based match found for "${match.candidate.title}".`,
             relatedId: itemId,
+            candidateItemId: match.candidate.id,
           })
         }
 

@@ -13,4 +13,6 @@ export type JsonInput = {
   system: string
   user: string
   jsonSchema: Record<string, unknown>
+  /** Optional `data:image/...;base64,...` URLs sent with the user text. */
+  images?: string[]
 }
